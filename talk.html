@@ -298,7 +298,8 @@ document.getElementById('bNext').onclick=()=>go(cur+1);
 document.getElementById('bOv').onclick=toggleOv;
 document.getElementById('bFs').onclick=fs;
 document.getElementById('bRand').onclick=()=>{let v=[];try{v=JSON.parse(localStorage.getItem('acts-visited')||'[]')}catch(e){}
-  let pool=ACTS.map(a=>a.n).filter(n=>n!==ANUM&&!v.includes(n));if(!pool.length)pool=ACTS.map(a=>a.n).filter(n=>n!==ANUM);
+  let base=ACTS.map(a=>a.n);try{const cp=JSON.parse(sessionStorage.getItem('acts-pool')||'[]');if(cp.length)base=cp}catch(e){}
+  let pool=base.filter(n=>n!==ANUM&&!v.includes(n));if(!pool.length)pool=base.filter(n=>n!==ANUM);if(!pool.length)pool=[ANUM];
   location.href='talk.html?a='+pool[Math.floor(Math.random()*pool.length)]};
 function fs(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
 let tx=null;stage.addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});

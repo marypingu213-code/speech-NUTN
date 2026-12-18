@@ -15,6 +15,12 @@
 #cats button.on b{color:#ffe3dc}
 .act.off{animation:none;opacity:.13;filter:grayscale(1);pointer-events:none;transform:scale(.92)}
 .act{transition:opacity .3s,filter .3s,transform .15s,border-color .15s,box-shadow .15s}
+#board.hidden,#chains.hidden,.btn.hidden{display:none!important}
+#chains{flex:1;overflow:auto;padding:2vh 3vw;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr));gap:2.4vh 3vw;align-content:center}
+.chain{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.5);border-radius:20px;padding:12px 16px;border:2px dashed rgba(192,57,43,.3)}
+.chain .cl{flex:none;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
+.chain .act{flex:1;min-width:0;aspect-ratio:1/1.05;max-width:170px;--fs:clamp(12px,1.3vw,17px)}
+.chain .arw{flex:none;color:var(--red);font-size:clamp(20px,2.4vw,32px)}
 </style>
 <script>(function(){var H="bfbc04da9d3274d53241cd3eef70e2215ce493cbbbd10c59582f344d8740bcb3",K="gate-ok";var ok=false;try{ok=sessionStorage.getItem(K)===H}catch(e){}
 if(ok)return;document.documentElement.classList.add("locked");
@@ -80,6 +86,7 @@ body.scroll #board{flex:none}
 </header>
 <nav id="cats" aria-label="分類"></nav>
 <main id="board"></main>
+<section id="chains" class="hidden"></section>
 <div id="pick" class="hidden"><div class="pbox">
   <div class="t" id="pT">抽到了！</div>
   <img id="pImg" alt="">
@@ -93,6 +100,9 @@ const $=id=>document.getElementById(id);
 const one=s=>s.replace(/\n/g,' ');
 function visited(){try{return JSON.parse(localStorage.getItem('acts-visited')||'[]')}catch(e){return[]}}
 const CATS = {"集精選": [1, 15, 21, 28, 30, 35, 43, 53, 65, 73], "去巡演": [6, 8, 12, 13, 37], "迎節慶": [1, 4, 11, 17, 49, 54], "融愛宣": [9, 23, 24, 29, 30, 36, 46, 48, 50], "快閃秀": [27, 41, 45, 53], "動手做": [18, 19, 32, 36, 41, 54, 56, 61], "趣走讀": [12, 13, 20, 21, 26, 27, 28, 35, 37, 38, 39, 40, 42, 43, 44, 49, 51, 52, 53, 56, 58, 59, 60, 61, 62, 63, 65, 68, 69, 71, 72, 73], "玩數位": [3, 7, 16, 33, 47, 55], "生活家": [2, 15, 29, 31, 36, 45, 49], "集好禮": [5, 10, 14, 34, 67], "專業路": [22, 25, 57, 64, 66, 70]};
+const CHAIN_NAME='串故事';
+const CHAINS=[[13,21],[23,26],[26,30],[47,55,58],[68,71],[65,72,73]];
+CATS[CHAIN_NAME]=[...new Set(CHAINS.flat())];
 let CAT='';try{CAT=sessionStorage.getItem('acts-cat')||''}catch(e){}
 if(!CATS[CAT])CAT='';
 function pool(){return CAT?ACTS.filter(a=>CATS[CAT].includes(a.n)):ACTS}
@@ -100,10 +110,24 @@ function renderCats(){
   const c=$('cats');c.innerHTML='';
   [['',ACTS.length]].concat(Object.keys(CATS).map(k=>[k,CATS[k].length])).forEach(([k,n])=>{
     const b=document.createElement('button');b.className=k===CAT?'on':'';b.innerHTML=`${k||'全部'}<b>${n}</b>`;
-    b.onclick=()=>{CAT=k;try{sessionStorage.setItem('acts-cat',k);sessionStorage.setItem('acts-pool',JSON.stringify(k?CATS[k]:[]))}catch(e){};renderCats();applyCat()};c.appendChild(b)});
+    b.onclick=()=>{CAT=k;try{sessionStorage.setItem('acts-cat',k)}catch(e){};setPool(k&&k!==CHAIN_NAME?CATS[k]:[]);renderCats();applyCat();layout()};c.appendChild(b)});
 }
-function applyCat(){const ids=new Set(pool().map(a=>a.n));document.querySelectorAll('.act').forEach(t=>t.classList.toggle('off',!ids.has(+t.dataset.n)));
-  const v=visited();$('count').textContent=CAT?`${CAT}・${ids.size} 個活動`:`${ACTS.length} 個活動・已看 ${v.filter(n=>n>=1&&n<=ACTS.length).length}`}
+function setPool(list){try{sessionStorage.setItem('acts-pool',JSON.stringify(list))}catch(e){}}
+function renderChains(){
+  const c=$('chains');c.innerHTML='';
+  CHAINS.forEach((ch,ci)=>{const row=document.createElement('div');row.className='chain';
+    row.innerHTML=`<span class="cl">${String.fromCharCode(97+ci)}</span>`;
+    ch.forEach((n,k)=>{const a=ACTS.find(x=>x.n===n);
+      if(k)row.insertAdjacentHTML('beforeend','<span class="arw">➜</span>');
+      const el=document.createElement('a');el.className='act';el.href='talk.html?a='+n;el.dataset.n=n;
+      el.innerHTML=`<span class="no">${n}</span><div class="pic"><img src="${a.img}" alt=""></div><div class="lb">${ptxt(a.label,'#6b4226')}</div>`;
+      el.onclick=()=>setPool(ch);row.appendChild(el)});
+    c.appendChild(row)});
+}
+function applyCat(){const chain=CAT===CHAIN_NAME;$('chains').classList.toggle('hidden',!chain);$('board').classList.toggle('hidden',chain);$('bRand').classList.toggle('hidden',!!CAT);
+  if(chain)renderChains();
+  const ids=new Set(pool().map(a=>a.n));document.querySelectorAll('.act').forEach(t=>t.classList.toggle('off',!ids.has(+t.dataset.n)));
+  const v=visited();$('count').textContent=CAT===CHAIN_NAME?`${CAT}・${CHAINS.length} 組前後關聯`:CAT?`${CAT}・${ids.size} 個活動・依序講完`:`${ACTS.length} 個活動・已看 ${v.filter(n=>n>=1&&n<=ACTS.length).length}`}
 function build(){
   const b=$('board');b.innerHTML='';const v=visited();
   ACTS.forEach((a,i)=>{
@@ -154,7 +178,7 @@ $('bRand').onclick=roll;$('pAgain').onclick=roll;
 $('pClose').onclick=()=>$('pick').classList.add('hidden');
 $('bReset').onclick=()=>{try{localStorage.removeItem('acts-visited')}catch(e){};build()};
 addEventListener('pageshow',e=>{if(e.persisted)build()});
-renderCats();build();
+renderCats();build();setPool(CAT&&CAT!==CHAIN_NAME?CATS[CAT]:[]);
 </script>
 </body>
 </html>

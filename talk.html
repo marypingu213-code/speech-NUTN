@@ -297,7 +297,11 @@ document.getElementById('bPrev').onclick=()=>go(cur-1);
 document.getElementById('bNext').onclick=()=>go(cur+1);
 document.getElementById('bOv').onclick=toggleOv;
 document.getElementById('bFs').onclick=fs;
-document.getElementById('bRand').onclick=()=>{let v=[];try{v=JSON.parse(localStorage.getItem('acts-visited')||'[]')}catch(e){}
+(function(){let cp=[];try{cp=JSON.parse(sessionStorage.getItem('acts-pool')||'[]')}catch(e){}
+  const i=cp.indexOf(ANUM);if(i<0)return;const b=document.getElementById('bRand');const nx=cp[i+1];
+  b.textContent=nx?`下一個 ▶ (${i+1}/${cp.length})`:`完成 ✓ (${cp.length}/${cp.length})`;b.title=nx?'依序前往下一個活動':'回一覽表';
+  b.onclick=()=>{location.href=nx?'talk.html?a='+nx:'possibilities.html'};b.dataset.seq='1'})();
+if(!document.getElementById('bRand').dataset.seq)document.getElementById('bRand').onclick=()=>{let v=[];try{v=JSON.parse(localStorage.getItem('acts-visited')||'[]')}catch(e){}
   let base=ACTS.map(a=>a.n);try{const cp=JSON.parse(sessionStorage.getItem('acts-pool')||'[]');if(cp.length)base=cp}catch(e){}
   let pool=base.filter(n=>n!==ANUM&&!v.includes(n));if(!pool.length)pool=base.filter(n=>n!==ANUM);if(!pool.length)pool=[ANUM];
   location.href='talk.html?a='+pool[Math.floor(Math.random()*pool.length)]};
